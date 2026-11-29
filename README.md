@@ -53,11 +53,12 @@ Based on 150 test questions, the base Answer model registered the following metr
 
 Based on 150 test questions, the base retrieval model registered the following metrics.
 
-| Metric | Score |
-|---|---:|
-| Overall MRR@3 | 0.8669 |
-| Overall NDCG@3 | 0.8739 |
-| Overall Keyword Coverage | 91.41% |
+| Retrieval configuration | MRR@3 | NDCG@3 | Keyword Coverage |
+| :--- | :---: | :---: | :---: |
+| Baseline System | 0.8669 | 0.8739 | 91.41% |
+| Hierarchical Chunking | 0.8867 | 0.8917 | 93.19% |
+| Hierarchical Chunking + Hybrid Search | 0.9016 | 0.9056 | 94.76% |
+| Hierarchical Chunking + Hybrid Search + Reranker | 0.9115 | 0.9152 | 94.73% |
 
 ## ✅ Project Structure
 
