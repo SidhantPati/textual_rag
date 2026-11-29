@@ -76,7 +76,11 @@ def bm25_index_retrieval(user_prompt: str, k: int):
     bm25_chunks = [bm25_documents[index] for index in top_k_index if token_scores[index] > 0]
     return bm25_chunks
 
-def reciprocal_rank_fusion(semantic_results: list[Document], bm25_results: list[Document], rrf_k: int = 60):
+def reciprocal_rank_fusion(
+    semantic_results: list[Document], 
+    bm25_results: list[Document], 
+    rrf_k: int = 60,
+    top_n: int = 10):
     retrieved_results = [semantic_results, bm25_results]
     
     fused_scores = {}
@@ -97,12 +101,13 @@ def reciprocal_rank_fusion(semantic_results: list[Document], bm25_results: list[
         reverse=True
     )
     fused_results = [child_document_map[child_id] for child_id in ranked_child_ids]
-    return fused_results
+    top_n_fused_results = fused_results[:top_n]
+    return top_n_fused_results
 
 # ===========================================================================
 # Cross Encoder Re-ranking
 # ===========================================================================
-def re_rank_child_chunks(user_prompt: str, fused_child_results: list[Document], top_n: int = 10):
+def re_rank_child_chunks(user_prompt: str, fused_child_results: list[Document]):
     # create query-document pairs
     query_doc_pairs = [(user_prompt,doc.page_content) for doc in fused_child_results]
     
@@ -116,7 +121,7 @@ def re_rank_child_chunks(user_prompt: str, fused_child_results: list[Document], 
     scored_documents.sort(key=lambda item: float(item[1]),reverse=True)
 
     # Retain top N child chunks
-    reranked_results = [doc for doc, score in scored_documents[:top_n]]
+    reranked_results = [doc for doc, score in scored_documents]
     return reranked_results
 
 def parent_child_retriever(user_prompt: str, child_k: int, parent_k: int):
@@ -133,12 +138,11 @@ def parent_child_retriever(user_prompt: str, child_k: int, parent_k: int):
     # BM25 search
     bm25_results = bm25_index_retrieval(user_prompt=user_prompt,k=child_k)
     # RRF implementation
-    fused_child_results = reciprocal_rank_fusion(retrieved_child_chunks, bm25_results, rrf_k = 60)
+    fused_child_results = reciprocal_rank_fusion(retrieved_child_chunks, bm25_results, rrf_k = 60, top_n=10)
 
     reranked_child_results = re_rank_child_chunks(
         user_prompt = user_prompt,
-        fused_child_results = fused_child_results,
-        top_n=10
+        fused_child_results = fused_child_results
     )
     
     # Extract unique parent IDs while preserving rank
