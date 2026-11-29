@@ -1,17 +1,20 @@
 import re
 import pickle
-
-from langchain_core.documents import Document
-from langchain_huggingface import HuggingFaceEmbeddings
 import json
 import sqlite3
+
 from langchain_chroma import Chroma
+from langchain_core.documents import Document
+from langchain_huggingface import HuggingFaceEmbeddings
 from pathlib import Path
+from sentence_transformers import CrossEncoder
 
 # ===========================================================================
 # Configuration
 # ===========================================================================
 text_embedding_model = "BAAI/bge-large-en-v1.5"
+reranker_model_name = "BAAI/bge-reranker-v2-m3"
+RERANKER_BATCH_SIZE = 16
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 database_dir = "databases"
@@ -35,6 +38,10 @@ child_vector_store = Chroma(
 )
 
 conn = sqlite3.connect(parent_non_vector_db_path)
+
+reranker = CrossEncoder(
+    model_name=reranker_model_name
+)
 
 # ===========================================================================
 # BM25 Index Loading
@@ -92,6 +99,26 @@ def reciprocal_rank_fusion(semantic_results: list[Document], bm25_results: list[
     fused_results = [child_document_map[child_id] for child_id in ranked_child_ids]
     return fused_results
 
+# ===========================================================================
+# Cross Encoder Re-ranking
+# ===========================================================================
+def re_rank_child_chunks(user_prompt: str, fused_child_results: list[Document], top_n: int = 10):
+    # create query-document pairs
+    query_doc_pairs = [(user_prompt,doc.page_content) for doc in fused_child_results]
+    
+    # Generate relevance scores using Cross-Encoder Re-ranker
+    relevance_scores = reranker.predict(query_doc_pairs,batch_size=RERANKER_BATCH_SIZE,show_progress_bar=False) # Runs inference across all pairs in batches of size RERANKER_BATCH_SIZE to control memory usage (especially on GPU/MPS) and throughput.
+
+    # Associate relevance scores with corresponding documents
+    scored_documents = list(zip(fused_child_results, relevance_scores))
+
+    # Sort documents by relevance score
+    scored_documents.sort(key=lambda item: float(item[1]),reverse=True)
+
+    # Retain top N child chunks
+    reranked_results = [doc for doc, score in scored_documents[:top_n]]
+    return reranked_results
+
 def parent_child_retriever(user_prompt: str, child_k: int, parent_k: int):
     """
     user_prompt: query provided by the user
@@ -107,10 +134,16 @@ def parent_child_retriever(user_prompt: str, child_k: int, parent_k: int):
     bm25_results = bm25_index_retrieval(user_prompt=user_prompt,k=child_k)
     # RRF implementation
     fused_child_results = reciprocal_rank_fusion(retrieved_child_chunks, bm25_results, rrf_k = 60)
+
+    reranked_child_results = re_rank_child_chunks(
+        user_prompt = user_prompt,
+        fused_child_results = fused_child_results,
+        top_n=10
+    )
     
     # Extract unique parent IDs while preserving rank
     parent_ids = []
-    for child in fused_child_results:
+    for child in reranked_child_results:
         parent_id = child.metadata.get("parent_id")
         if parent_id and parent_id not in parent_ids:
             parent_ids.append(parent_id)
