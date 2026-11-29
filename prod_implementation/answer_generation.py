@@ -77,10 +77,10 @@ def reciprocal_rank_fusion(semantic_results: list[Document], bm25_results: list[
     for results in retrieved_results:
         for rank, doc in enumerate(results, start=1):
             child_id = get_child_id(doc)
-            rrf_k = 1 / (rrf_k + rank)
+            rrf_score = 1 / (rrf_k + rank)
 
             # fused_scores.get(child_id,0) --> If it exists, return its existing score or else 0
-            fused_scores["child_id"] = (fused_scores.get(child_id,0) + rrf_k)
+            fused_scores[child_id] = (fused_scores.get(child_id,0) + rrf_score)
             child_document_map[child_id] = doc
     
     # Sort child IDs based on their combined RRF scores (i.e. fused scores)
