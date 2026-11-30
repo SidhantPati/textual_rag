@@ -43,7 +43,7 @@ def query_decomposer(user_prompt: str):
     return response.sub_queries
 
 def query_re_writter(sub_query: str, findings: list[Document]):
-    if len(findings) ==0:
+    if not findings:
         return sub_query
     
     findings_till_now = "\n\n".join(doc.page_content for doc in findings)
@@ -61,7 +61,7 @@ def query_re_writter(sub_query: str, findings: list[Document]):
     * Keep the rewritten query concise, focused and enriched with relevant keywords based on the findings.
     * Replace vague references (like "that client", "their CEO", "the contract") with exact names, IDs, or values found in the historical findings.
     """
-    message = ChatMessagePromptTemplate.from_template([
+    message = ChatMessagePromptTemplate.from_messages([
         ("system",system_prompt)
     ])
     formatted_message = message.format_messages(
@@ -82,5 +82,12 @@ def retrieve_chunks_from_subqueries(sub_queries: list[str]):
             parent_id = chunk.metadata.get("parent_id")
             if parent_id not in scanned_parent_ids:
                 scanned_parent_ids.add(parent_id)
-                all_findings.append(chunk.page_content)
+                all_findings.append(chunk)
+    return all_findings
+
+def multi_hop_retriever(user_prompt: str):
+    sub_queries = query_decomposer(user_prompt)
+    if not sub_queries:
+        sub_queries = [user_prompt]
+    all_findings = retrieve_chunks_from_subqueries(sub_queries)
     return all_findings
