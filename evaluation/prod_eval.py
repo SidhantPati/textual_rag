@@ -59,7 +59,7 @@ def calculate_ndcg(keyword, retrieved_docs, k):
     return dcg / idcg if idcg > 0 else 0.0
 
 def evaluate_retrieval(test: BaseModel, k: int = 3):
-    if test["category"] == "spanning":
+    if test.category == "spanning":
             retrieved_docs = multi_hop_retriever(test.question)
     else:
         # Retrieve all langchian docs based on the question
