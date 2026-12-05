@@ -4,6 +4,7 @@ import math
 # from langchain_google_genai import ChatGoogleGenerativeAI
 from pydantic import BaseModel, Field
 from prod_implementation.answer_generation import parent_child_retriever
+from prod_implementation.multi_hop_answer_generation import multi_hop_retriever
 # from answer_generation import retrieved_context_from_vector_db,llm_response, system_prompt
 from evaluation.test1_obj import load_test_objects
 
@@ -58,8 +59,11 @@ def calculate_ndcg(keyword, retrieved_docs, k):
     return dcg / idcg if idcg > 0 else 0.0
 
 def evaluate_retrieval(test: BaseModel, k: int = 3):
-    # Retrieve all langchian docs based on the question
-    retrieved_docs = parent_child_retriever(test.question,child_k=15, parent_k=3)
+    if test["category"] == "spanning":
+            retrieved_docs = multi_hop_retriever(test.question)
+    else:
+        # Retrieve all langchian docs based on the question
+        retrieved_docs = parent_child_retriever(test.question,child_k=15, parent_k=3)
     
     # calculate mrr
     mrr_score_list = [calculate_mrr(keyword, retrieved_docs, k) for keyword in test.keywords]

@@ -1,11 +1,13 @@
+from dotenv import load_dotenv
 from langchain_core.documents import Document
 from langchain_core.messages import SystemMessage, HumanMessage
-from langchain_core.prompts import ChatMessagePromptTemplate
+from langchain_core.prompts import ChatPromptTemplate
 from langchain_google_genai import ChatGoogleGenerativeAI
 from prod_implementation.answer_generation import parent_child_retriever
 from pydantic import BaseModel, Field
 
 gemini_model_name = "gemini-3.5-flash-lite"
+load_dotenv()
 
 class QueryDecomposerOutput(BaseModel):
     sub_queries: list[str] = Field(description="Ordered list of sub-queries identified by user_prompt decomposition")
@@ -24,7 +26,10 @@ def query_decomposer(user_prompt: str):
     ## CRITICAL RULES
     * Each sub-query needs to be a short, specific independent question. 
     * If answering the user question requires combining facts across different sections or documents, 
-        break the user question into 2 to 4 distinct sub-queries in correct logical order.
+        break the user question into 2 to 4 distinct sub-queries in correct logical order, where 
+        - The current sub-query must identify the entity or fact required to answer the following question.
+        - Subsequent following sub-queries must refer to the entity identified in the previous step.
+        - When the entity is not yet known, use a placeholder such as "the product identified in the first step".
     * Each sub-query should be specific and suitable for RAG document retrieval
     * Avoid any un-necessary sub-queries
 
@@ -48,21 +53,25 @@ def query_re_writter(sub_query: str, findings: list[Document]):
     
     findings_till_now = "\n\n".join(doc.page_content for doc in findings)
     system_prompt = """
-    You are a question re-writter, which takes a vague question and historical findings to 
-    re-write the follow-up question into a concrete, self-contained query for vector retrieval.
+    You are a question re-writter for a multi-hop RAG system. You take take user prompt question 
+    and historical findings to re-write the user prompt question into a concrete, self-contained 
+    prompt enriched with historical findings for vector retrieval.
 
-    ## FINDINGS
+    ## HISTORICAL FINDINGS
     {findings_till_now}
-
-    ## QUESTION
-    {sub_query}
     
     ## CRITICAL RULES
-    * Keep the rewritten query concise, focused and enriched with relevant keywords based on the findings.
-    * Replace vague references (like "that client", "their CEO", "the contract") with exact names, IDs, or values found in the historical findings.
+    * Resolve references using the historical findings.
+    * Preserve the exact entity identified in the historical findings.
+    * Preserve the original intent of the question.
+    * NEVER introduce alternative products or entities that were not established by the findings.
+    * Keep the rewritten query concise and optimized for semantic and lexical retrieval.
+    * Replace vague references (like "that client", "their CEO", "the contract") with exact names, 
+        IDs, or values found in the historical findings.
     """
-    message = ChatMessagePromptTemplate.from_messages([
-        ("system",system_prompt)
+    message = ChatPromptTemplate.from_messages([
+        ("system",system_prompt),
+        ("human","{sub_query}")
     ])
     formatted_message = message.format_messages(
         findings_till_now = findings_till_now,

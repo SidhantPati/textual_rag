@@ -2,7 +2,7 @@ import re
 import pickle
 import json
 import sqlite3
-
+from dotenv import load_dotenv
 from langchain_chroma import Chroma
 from langchain_core.documents import Document
 from langchain_huggingface import HuggingFaceEmbeddings
@@ -27,6 +27,8 @@ bm25_index_path = BASE_DIR / database_dir / "PROD_bm25_index.pkl"
 # ===========================================================================
 # Variable Declaration
 # ===========================================================================
+load_dotenv()
+
 text_embedding_function = HuggingFaceEmbeddings(
     model_name = text_embedding_model
 )
