@@ -3,7 +3,7 @@ from langchain_core.documents import Document
 from langchain_core.messages import SystemMessage, HumanMessage
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_google_genai import ChatGoogleGenerativeAI
-from prod_implementation.answer_generation import parent_child_retriever
+from prod_implementation.answer_generation import parent_child_retriever, re_rank_chunks
 from pydantic import BaseModel, Field
 
 gemini_model_name = "gemini-3.5-flash-lite"
@@ -24,7 +24,8 @@ def query_decomposer(user_prompt: str):
     Your task is to break down complex user questions into atomic, retrieval-optimized sub-queries.
 
     ## CRITICAL RULES
-    * Each sub-query needs to be a short, specific independent question. 
+    * Each sub-query needs to be a short, specific independent question.
+    * Identify the entities and relationships required to answer the original question. 
     * If answering the user question requires combining facts across different sections or documents, 
         break the user question into 2 to 4 distinct sub-queries in correct logical order, where 
         - The current sub-query must identify the entity or fact required to answer the following question.
@@ -62,7 +63,9 @@ def query_re_writter(sub_query: str, findings: list[Document]):
     
     ## CRITICAL RULES
     * Resolve references using the historical findings.
-    * Preserve the exact entity identified in the historical findings.
+    * Identify the exact entity identified in the historical findings.
+    * Remove irrelevant details from previous hops, such as pricing, contract terms, customer names, 
+        and dates, unless they are essential to the current subquery.
     * Preserve the original intent of the question.
     * NEVER introduce alternative products or entities that were not established by the findings.
     * Keep the rewritten query concise and optimized for semantic and lexical retrieval.
@@ -84,10 +87,14 @@ def query_re_writter(sub_query: str, findings: list[Document]):
 def retrieve_chunks_from_subqueries(sub_queries: list[str]):
     all_findings = []
     scanned_parent_ids = set()
+    # print(f"\n======================= Sub-Queries: \n{sub_queries}")
     for sub_query in sub_queries:
         re_written_query = query_re_writter(sub_query, all_findings)
-        retrieved_chunks = parent_child_retriever(re_written_query, child_k=25, parent_k=5)
+        # print(f"\n\n===================Re-wrtitten Query: {re_written_query}==================\n\n")
+        retrieved_chunks = parent_child_retriever(re_written_query, child_k=30, parent_k=5)
+        # print(f"\n============== {len(retrieved_chunks)} Parent Chunks Retrieved\n")
         for chunk in retrieved_chunks:
+            # print(f"\n---------------------------------Chunk: \n{chunk}")
             parent_id = chunk.metadata.get("parent_id")
             if parent_id not in scanned_parent_ids:
                 scanned_parent_ids.add(parent_id)
@@ -99,4 +106,13 @@ def multi_hop_retriever(user_prompt: str):
     if not sub_queries:
         sub_queries = [user_prompt]
     all_findings = retrieve_chunks_from_subqueries(sub_queries)
+    # re_ranked_chunks = re_rank_chunks(user_prompt,all_findings)
     return all_findings
+
+# multi_hop_retriever("Who is the technical lead for the product that costs $10,000/month for Standard Tier?")
+# multi_hop_retriever("Who is the technical lead for Homellm product developed by Insurellm?")
+# multi_hop_retriever("Who is the technical lead for Homellm or Rellm products developed by Insurellm?")
+# print(f"\n============== {len(response)} Parent Chunks Retrieved\n")
+# for i in response:
+#     print("\n\n=====================================\n\n")
+#     print(i)
