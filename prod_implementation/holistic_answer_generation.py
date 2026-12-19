@@ -1,8 +1,9 @@
-from langchain_core.messages import HumanMessage
-from langchain_core.messages.system import SystemMessage
 import json
+import re
 import sqlite3
 from collections import defaultdict
+from langchain_core.messages import HumanMessage
+from langchain_core.messages.system import SystemMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
 from pathlib import Path
 from pydantic import BaseModel, Field
@@ -121,6 +122,34 @@ def map_facts_from_documents(prompt:str, document: dict):
         for fact in response.facts
     ]
 
+def normalize_fact(text: str):
+    text = text.lower().strip()
+    text = re.sub(r"[^\w\s]", " ", text)
+    text = re.sub(r"\s+", " ", text)
+
+def deduplicate_extracted_facts(facts: dict):
+    unique_facts = {}
+    for fact in facts:
+        fact_text = fact["fact"].strip()
+        source = fact["source"]
+        if not fact_text:
+            continue
+        normalized_text = normalize_fact(fact_text)
+        if normalized_text not in unique_facts:
+            unique_facts[normalized_text] = {
+                "sources":set(),
+                "fact":fact_text
+            }
+        unique_facts[normalized_text]["sources"].add(source)
+    
+    deduplicated_facts = []
+    for fact in unique_facts.values():
+        deduplicated_facts.append({
+            "source": ", ".join(sorted(fact["sources"])),
+            "fact": fact["fact"]
+        })
+    return deduplicated_facts
+
 # REDUCE: Aggregate facts from all documents
 def reduce_aggregate_facts_from_documents(prompt: str, facts: list):
     if not facts:
@@ -169,5 +198,6 @@ def holistic_directory_wide_answer(user_prompt: str, source_type: str):
     for index, document in enumerate(documents, start=1):
         fact = map_facts_from_documents(user_prompt, document) # returns list of fact dicts
         extracted_facts.extend(fact) # flat dicts are added
-    answer = reduce_aggregate_facts_from_documents(user_prompt, extracted_facts)
+    deduplicated_facts = deduplicate_extracted_facts(extracted_facts)
+    answer = reduce_aggregate_facts_from_documents(user_prompt, deduplicated_facts)
     return answer
