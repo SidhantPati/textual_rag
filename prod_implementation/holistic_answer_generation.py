@@ -1,0 +1,173 @@
+from langchain_core.messages import HumanMessage
+from langchain_core.messages.system import SystemMessage
+import json
+import sqlite3
+from collections import defaultdict
+from langchain_google_genai import ChatGoogleGenerativeAI
+from pathlib import Path
+from pydantic import BaseModel, Field
+from dotenv import load_dotenv
+
+# ===========================================================================
+# Configuration
+# ===========================================================================
+BASE_DIR = Path(__file__).resolve().parent.parent
+parent_non_vector_db_path = BASE_DIR / "databases" / "PROD_parent_records.sqlite3"
+gemini_model_name = "gemini-3.5-flash-lite"
+load_dotenv()
+
+llm = ChatGoogleGenerativeAI(model=gemini_model_name)
+
+# ===========================================================================
+# LLM Output Scehma
+# ===========================================================================
+class DirectoryFacts(BaseModel):
+    facts: list[str] = Field(description="Extract facts from the document")
+
+fact_extractor_llm = llm.with_structured_output(DirectoryFacts)
+
+class AggregatedFact(BaseModel):
+    claim: str = Field(description="Consolidated factual claim")
+    sources: str = Field(description="Source filenames supporting this claim")
+    evidence: str = Field(description="Suporting evidence")
+
+class AggregatedEvidence(BaseModel):
+    facts: list[AggregatedFact] = Field(description="Deduplicated and consolidated evidence")
+
+reducer_llm = llm.with_structured_output(AggregatedEvidence)
+# ===========================================================================
+# Helper Functions
+# ===========================================================================
+def retrieve_all_parent_chunks(source_type: str):
+    """
+    Retrieve every parent chunk belonging to a directory.
+
+    Examples:
+        products
+        employees
+        contracts
+        clients
+
+    Unlike similarity retrieval, this does not apply top_k.
+    """
+    # Load all parent chunks
+    connection = sqlite3.connect(parent_non_vector_db_path)
+    rows = connection.execute("""
+    SELECT page_content, metadata 
+    FROM parent_documents
+    """).fetchall()
+    connection.close()
+
+    grouped_docs = defaultdict(list)
+    for page_content, metadata_json in rows:
+        metadata = json.loads(metadata_json)
+        if metadata.get("source_type")!= source_type:
+            continue
+        source = metadata.get("source","unknown")
+        start_index = metadata.get("start_index",0)
+        grouped_docs[source].append({
+            "content":page_content,
+            "start_index":start_index,
+            "file_name":metadata.get("file_name","unknown")
+        })
+    
+    # Reconstruct documents in same order
+    documents = []
+    for source, chunks in grouped_docs.items():
+        chunks.sort(key=lambda x: x["start_index"]) # sort in ascending order
+        documents.append({
+            "source": source,
+            "file_name": chunks[0]["file_name"],
+            "content": "\n\n".join(chunk["content"] for chunk in chunks)
+        })
+    
+    return documents
+
+# MAP: Extract facts from each document
+def map_facts_from_documents(prompt:str, document: dict):
+    system_prompt = """
+    You are an information extraction engine.
+
+    Extract ONLY facts from the supplied document that help
+    answer the user's question.
+
+    Rules:
+    1. Do not invent facts.
+    2. Preserve names, product names, prices and relationships.
+    3. Return an empty facts list if the document is irrelevant.
+    4. Keep each extracted fact concise and specific.
+    """
+    human_prompt = f"""
+    User question:
+    {prompt}
+
+    Source document:
+    {document["file_name"]}
+
+    Document content:
+    {document["content"]}
+    """
+    message = [
+        SystemMessage(content = system_prompt),
+        HumanMessage(content = human_prompt)
+    ]
+    response = fact_extractor_llm.invoke(message)
+
+    return [
+        {
+            "source":document["file_name"],
+            "fact": fact
+        }
+        for fact in response.facts
+    ]
+
+# REDUCE: Aggregate facts from all documents
+def reduce_aggregate_facts_from_documents(prompt: str, facts: list):
+    if not facts:
+        return "No fact extracted from the directory"
+    evidence = "\n".join(f"Source:\n{fact["source"]}\n Content: {fact["fact"]}" for fact in facts)
+    
+    system_prompt = """
+    You are an evidence-grounded answer generation engine.
+
+    Answer the user's question using ONLY the extracted evidence.
+
+    Rules:
+    1. Combine information across documents when necessary.
+    2. Remove duplicate facts.
+    3. Preserve exact names, values and relationships.
+    4. Do not infer relationships that are not explicitly supported.
+    5. If evidence conflicts, explain the conflict.
+    6. If information is missing, explicitly say so.
+    7. Mention the source document for each important finding.
+    """
+
+    human_prompt = f"""
+    Question:
+    {prompt}
+
+    Extracted evidence:
+    {evidence}
+
+    Generate a comprehensive but concise answer.
+    """
+
+    message = [
+        SystemMessage(content=system_prompt),
+        HumanMessage(content=human_prompt)
+    ]
+
+    response = reducer_llm.invoke(message)
+    return response.content
+
+# =========================================================
+# MAIN: Holistic directory-wide aggregation
+# =========================================================
+def holistic_directory_wide_answer(user_prompt: str, source_type: str):
+    documents = retrieve_all_parent_chunks(source_type)
+    extracted_facts = []
+    for index, document in enumerate(documents, start=1):
+        fact = map_facts_from_documents(user_prompt, document) # returns list of fact dicts
+        extracted_facts.extend(fact) # flat dicts are added
+    answer = reduce_aggregate_facts_from_documents(user_prompt, extracted_facts)
+    return answer
