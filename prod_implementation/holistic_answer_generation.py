@@ -28,9 +28,9 @@ class DirectoryFacts(BaseModel):
 fact_extractor_llm = llm.with_structured_output(DirectoryFacts)
 
 class AggregatedFact(BaseModel):
-    claim: str = Field(description="Consolidated factual claim")
+    fact: str = Field(description="Consolidated factual claim")
     sources: str = Field(description="Source filenames supporting this claim")
-    evidence: str = Field(description="Suporting evidence")
+    evidence: str = Field(description="Supporting evidence")
 
 class AggregatedEvidence(BaseModel):
     facts: list[AggregatedFact] = Field(description="Deduplicated and consolidated evidence")
@@ -187,7 +187,14 @@ def reduce_aggregate_facts_from_documents(prompt: str, facts: list):
     ]
 
     response = reducer_llm.invoke(message)
-    return response.content
+    return [
+        {
+            "fact":item["fact"],
+            "sources":item["source"],
+            "evidence":item["evidence"]
+        }
+        for item in response.facts
+    ]
 
 # =========================================================
 # MAIN: Holistic directory-wide aggregation
@@ -199,5 +206,5 @@ def holistic_directory_wide_answer(user_prompt: str, source_type: str):
         fact = map_facts_from_documents(user_prompt, document) # returns list of fact dicts
         extracted_facts.extend(fact) # flat dicts are added
     deduplicated_facts = deduplicate_extracted_facts(extracted_facts)
-    answer = reduce_aggregate_facts_from_documents(user_prompt, deduplicated_facts)
-    return answer
+    aggregated_facts = reduce_aggregate_facts_from_documents(user_prompt, deduplicated_facts)
+    return aggregated_facts
