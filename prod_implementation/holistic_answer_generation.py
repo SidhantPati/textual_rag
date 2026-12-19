@@ -126,6 +126,7 @@ def normalize_fact(text: str):
     text = text.lower().strip()
     text = re.sub(r"[^\w\s]", " ", text)
     text = re.sub(r"\s+", " ", text)
+    return text
 
 def deduplicate_extracted_facts(facts: dict):
     unique_facts = {}
@@ -189,9 +190,9 @@ def reduce_aggregate_facts_from_documents(prompt: str, facts: list):
     response = reducer_llm.invoke(message)
     return [
         {
-            "fact":item["fact"],
-            "sources":item["source"],
-            "evidence":item["evidence"]
+            "fact": item.fact,
+            "sources": item.sources,
+            "evidence": item.evidence
         }
         for item in response.facts
     ]
