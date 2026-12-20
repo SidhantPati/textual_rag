@@ -1,5 +1,3 @@
-from sqlalchemy.orm import Mapped
-from tomlkit import string
 import json
 import re
 import sqlite3
@@ -14,7 +12,7 @@ from dotenv import load_dotenv
 # ===========================================================================
 # Configuration
 # ===========================================================================
-MAP_BATCH_SIZE = 10
+MAP_BATCH_SIZE = 15
 BASE_DIR = Path(__file__).resolve().parent.parent
 parent_non_vector_db_path = BASE_DIR / "databases" / "PROD_parent_records.sqlite3"
 gemini_model_name = "gemini-3.5-flash-lite"
@@ -26,8 +24,8 @@ llm = ChatGoogleGenerativeAI(model=gemini_model_name)
 # LLM Output Scehma
 # ===========================================================================
 class MapppedFact(BaseModel):
-    source: string = Field(description="source filename from which the fact was extracted")
-    fact: string = Field(description="Extract facts from the document")
+    source: str = Field(description="source filename from which the fact was extracted")
+    fact: str = Field(description="Extract facts from the document")
 
 class DirectoryFacts(BaseModel):
     facts: list[MapppedFact] = Field(description="Facts extracted from the supplied documents")
@@ -106,7 +104,7 @@ def map_facts_from_doc_batches(prompt: str, document_batch: list[dict]):
     2. Preserve names, product names, prices and relationships.
     3. Return an empty facts list if no relevant facts exist.
     4. Keep each extracted fact concise and specific.
-    5. Every extracted fact MUST contain its correct source_id.
+    5. Every extracted fact MUST contain its correct source.
     6. Never attribute a fact to a different document.
     7. Extract facts independently from each document.
     """
