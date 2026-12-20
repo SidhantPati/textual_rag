@@ -23,12 +23,12 @@ llm = ChatGoogleGenerativeAI(model=gemini_model_name)
 # ===========================================================================
 # LLM Output Scehma
 # ===========================================================================
-class MapppedFact(BaseModel):
-    source: str = Field(description="source filename from which the fact was extracted")
+class MappedFact(BaseModel):
+    source_id: str = Field(description="ID of source filename from which the fact was extracted")
     fact: str = Field(description="Extract facts from the document")
 
 class DirectoryFacts(BaseModel):
-    facts: list[MapppedFact] = Field(description="Facts extracted from the supplied documents")
+    facts: list[MappedFact] = Field(description="Facts extracted from the supplied documents")
 
 fact_extractor_llm = llm.with_structured_output(DirectoryFacts)
 
@@ -109,12 +109,14 @@ def map_facts_from_doc_batches(prompt: str, document_batch: list[dict]):
     7. Extract facts independently from each document.
     """
 
+    source_id_mapping = {}
     doc_context = []
     for index, doc in enumerate(document_batch):
+        source_id_mapping[index] = doc["file_name"]
         doc_context.append(
             f"""
-            SOURCE: 
-            {doc["file_name"]}
+            SOURCE ID: 
+            {index}
 
             CONTENT:
             {doc["content"]}
@@ -130,7 +132,7 @@ def map_facts_from_doc_batches(prompt: str, document_batch: list[dict]):
     DOCUMENT CONTEXT:
     {chr(10).join(doc_context)}
 
-    Return the source for every extracted fact.
+    Return the source_id for every extracted fact.
     """
 
     message = [
@@ -142,7 +144,7 @@ def map_facts_from_doc_batches(prompt: str, document_batch: list[dict]):
     
     return [
         {
-            "source":item.source,
+            "source":source_id_mapping.get(item.source_id),
             "fact": item.fact
         }
         for item in response.facts
