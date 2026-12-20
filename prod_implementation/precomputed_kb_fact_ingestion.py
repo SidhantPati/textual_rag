@@ -304,3 +304,5 @@ def precomputed_fact_store_creation_via_flatfiles():
     connection.close()
     print("✅ Success!! Precomputed Document level facts stored in SQLite")
     return None
+
+# precomputed_fact_store_creation_via_flatfiles()

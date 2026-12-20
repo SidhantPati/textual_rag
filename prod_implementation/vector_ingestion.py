@@ -8,6 +8,7 @@ from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from pathlib import Path
 from prod_implementation.lexical_index_ingestion import create_bm25_index
+from prod_implementation.precomputed_kb_fact_ingestion import precomputed_fact_store_creation_via_flatfiles
 
 # ===========================================================================
 # Configuration
@@ -45,6 +46,11 @@ for doc in knowledge_base:
     doc.metadata["file_name"] = Path(doc.metadata["source"]).stem
 
 print(f"\n✅Success!! {len(knowledge_base)} Documents loaded")
+
+# ===========================================================================
+# Pre-computed Knowledge-Base wide Facts Ingestion
+# ===========================================================================
+precomputed_fact_store_creation_via_flatfiles()
 
 # ===========================================================================
 # Parent Chunking
