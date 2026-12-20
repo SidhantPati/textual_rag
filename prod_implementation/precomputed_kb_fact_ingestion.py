@@ -208,7 +208,7 @@ def precomputed_fact_store_creation_via_llm():
         parents=True,
         exist_ok=True
     )
-    connection = sqlite3.connect(parent_non_vector_db_name)
+    connection = sqlite3.connect(parent_non_vector_db_path)
     create_fact_store(connection)
     for counter, document in enumerate(knowledge_base, start=1):
         progress = 100*counter/len(knowledge_base)
@@ -246,17 +246,10 @@ def precomputed_fact_store_creation_via_flatfiles():
     connection.execute("PRAGMA foreign_keys = ON")
 
     create_fact_store(connection)
+    # Delete facts first because they reference the registry.
+    connection.execute("DELETE FROM document_facts")
+    connection.execute("DELETE FROM document_registry")
 
-        # # ---------------------------------------------------
-        # # Step 6: Replace existing data with flat-file data
-        # # ---------------------------------------------------
-        # # Delete facts first because they reference the registry.
-        # connection.execute("DELETE FROM document_facts")
-        # connection.execute("DELETE FROM document_registry")
-
-        # # ---------------------------------------------------
-        # # Step 7: Insert registry records
-        # # ---------------------------------------------------
     connection.executemany(
         """
         INSERT INTO document_registry (
@@ -307,9 +300,6 @@ def precomputed_fact_store_creation_via_flatfiles():
         ]
     )
 
-        # ---------------------------------------------------
-        # Step 9: Commit everything
-        # ---------------------------------------------------
     connection.commit()
     connection.close()
     print("✅ Success!! Precomputed Document level facts stored in SQLite")
