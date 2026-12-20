@@ -94,11 +94,12 @@ for parent_index, parent_chunk in enumerate(parent_chunks):
         child_chunk.metadata["child_index"] = child_index
         # Add contextualized Chunks: Each child chunk should have parent chunk content prefix
         content_prefix = (
-            f"Entity: {child_chunk.get("file_name", "Unknown")}\n"
+            f"Entity: {child_chunk.metadata.get("file_name", "Unknown")}\n"
             f"Source category: {child_chunk.metadata.get("source_type", "document")}\n\n"
         )
         contextualized_chunk = Document(
-            page_content = child_chunk.page_content
+            page_content = content_prefix + child_chunk.page_content,
+            metadata = child_chunk.metadata.copy()
         )
         child_records.append(contextualized_chunk)
 print(f"\n✅Success!! {len(child_records)} Child Chunks created")
