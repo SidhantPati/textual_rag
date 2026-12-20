@@ -1,3 +1,5 @@
+from langsmith.types import runs_filter_data_source_type_enum
+from langchain_core.documents import Document
 import json
 import shutil
 import sqlite3
@@ -90,7 +92,15 @@ for parent_index, parent_chunk in enumerate(parent_chunks):
     for child_index, child_chunk in enumerate(child_chunks):
         child_chunk.metadata["parent_id"] = parent_id
         child_chunk.metadata["child_index"] = child_index
-        child_records.append(child_chunk)
+        # Add contextualized Chunks: Each child chunk should have parent chunk content prefix
+        content_prefix = (
+            f"Entity: {child_chunk.get("file_name", "Unknown")}\n"
+            f"Source category: {child_chunk.metadata.get("source_type", "document")}\n\n"
+        )
+        contextualized_chunk = Document(
+            page_content = child_chunk.page_content
+        )
+        child_records.append(contextualized_chunk)
 print(f"\n✅Success!! {len(child_records)} Child Chunks created")
 
 # ===========================================================================
