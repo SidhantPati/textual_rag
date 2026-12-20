@@ -4,7 +4,7 @@ import math
 # from langchain_google_genai import ChatGoogleGenerativeAI
 from pydantic import BaseModel, Field
 from prod_implementation.answer_generation import parent_child_retriever
-from prod_implementation.multi_hop_answer_generation import multi_hop_retriever
+from prod_implementation.multi_hop_retrieval import multi_hop_retriever
 # from answer_generation import retrieved_context_from_vector_db,llm_response, system_prompt
 from evaluation.test1_obj import load_test_objects
 

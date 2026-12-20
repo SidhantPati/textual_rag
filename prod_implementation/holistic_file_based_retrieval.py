@@ -230,7 +230,7 @@ def reduce_aggregate_facts_from_documents(prompt: str, facts: list):
 # =========================================================
 # MAIN: Holistic directory-wide aggregation
 # =========================================================
-def holistic_directory_wide_answer(user_prompt: str, source_type: str):
+def holistic_kb_based_fact_retriever(user_prompt: str, source_type: str):
     documents = retrieve_all_parent_chunks(source_type)
     extracted_facts = []
     # MAP: Process documents in batches of size of MAP_BATCH_SIZE to optimize latency & LLM cost
