@@ -24,7 +24,7 @@ llm = ChatGoogleGenerativeAI(model=gemini_model_name)
 # LLM Output Scehma
 # ===========================================================================
 class MappedFact(BaseModel):
-    source_id: str = Field(description="ID of source filename from which the fact was extracted")
+    source_id: int = Field(description="ID of source filename from which the fact was extracted")
     fact: str = Field(description="Extract facts from the document")
 
 class DirectoryFacts(BaseModel):
@@ -104,9 +104,10 @@ def map_facts_from_doc_batches(prompt: str, document_batch: list[dict]):
     2. Preserve names, product names, prices and relationships.
     3. Return an empty facts list if no relevant facts exist.
     4. Keep each extracted fact concise and specific.
-    5. Every extracted fact MUST contain its correct source.
-    6. Never attribute a fact to a different document.
-    7. Extract facts independently from each document.
+    5. Every fact MUST contain its correct source_id.
+    6. Use only source_ids supplied in the document context.
+    7. Never attribute a fact to a different document.
+    8. Extract facts independently from each document.
     """
 
     source_id_mapping = {}
