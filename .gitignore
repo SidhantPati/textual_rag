@@ -225,3 +225,6 @@ chroma_vector_db/
 
 databases/
 *.sqlite3
+
+# Sample response text for internal debugging
+assets/response.txt

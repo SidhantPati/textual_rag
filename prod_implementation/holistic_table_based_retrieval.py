@@ -233,3 +233,9 @@ def lexical_fact_store_retriever(
         )
 
     return fact_documents
+
+# response = lexical_fact_store_retriever("What is the total contract value of all Healthllm contracts combined?")
+# with open(BASE_DIR / "assets" / "response.txt", "w", encoding="utf-8") as f:
+#     for i in range(len(response)):
+#         print(f"\n\n\n------- {i+1} / {len(response)} -------\n", file=f)
+#         print(response[i], file=f)
