@@ -1,6 +1,8 @@
+import json
 import sqlite3
 from pathlib import Path
 from dotenv import load_dotenv
+from langchain_community.document_loaders import DirectoryLoader, TextLoader
 from langchain_core.messages import SystemMessage, HumanMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
 from pydantic import BaseModel, Field
@@ -9,11 +11,23 @@ from pydantic import BaseModel, Field
 # Configuration
 # ===========================================================================
 BASE_DIR = Path(__file__).resolve().parent.parent
+file_path = BASE_DIR / "knowledge-base"
 database_dir = "databases"
 parent_non_vector_db_name = "PROD_parent_records.sqlite3"
 parent_non_vector_db_path = BASE_DIR / database_dir / parent_non_vector_db_name
 gemini_model_name = "gemini-3.5-flash-lite"
 load_dotenv()
+
+# ===========================================================================
+# Load Knowledge Base
+# ===========================================================================
+loader = DirectoryLoader(
+    path=file_path,
+    glob="**/*.md",
+    loader_cls=TextLoader,
+    loader_kwargs={'encoding': 'utf-8'})
+
+knowledge_base = loader.load()
 
 # ===========================================================================
 # LLM Output Scehma
@@ -35,19 +49,13 @@ fact_extractor_llm = llm.with_structured_output(DocumentExtraction)
 # ===========================================================================
 # Define SQLite Tables
 # ===========================================================================
-
-connection = sqlite3.connect(parent_non_vector_db_name)
-
 def create_fact_store(connection):
     connection.execute("""
         CREATE TABLE IF NOT EXISTS document_registry (
             document_id TEXT PRIMARY KEY,
             source TEXT NOT NULL UNIQUE,
             file_name TEXT NOT NULL,
-            source_type TEXT NOT NULL,
-            content_hash TEXT NOT NULL,
-            extracted_at TEXT NOT NULL,
-            extraction_version TEXT NOT NULL
+            source_type TEXT NOT NULL
         )
     """)
 
@@ -138,3 +146,43 @@ def extract_document_facts(document):
     response = fact_extractor_llm.invoke(messages)
 
     return response.facts
+
+def ingest_extracted_facts_to_db(connection, document, facts):
+    document_id = document["source"]
+    for fact in facts:
+        connection.execute(
+                    """
+                    INSERT INTO document_facts (
+                        document_id,
+                        subject,
+                        predicate,
+                        object_value,
+                        object_type,
+                        qualifiers,
+                        evidence,
+                        confidence
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        document_id,
+                        fact.subject,
+                        fact.predicate,
+                        fact.object_value,
+                        fact.object_type,
+                        json.dumps(fact.qualifiers),
+                        fact.evidence,
+                        None
+                    )
+        )
+def precomputed_fact_store_creation():
+    connection = sqlite3.connect(parent_non_vector_db_name)
+    create_fact_store(connection)
+    for counter, document in enumerate(knowledge_base, start=1):
+        progress = 100*counter/len(knowledge_base)
+        print(f"{progress:.2f} --> Extracting document facts for {document.metadata["source"]}")
+        facts = extract_document_facts(document)
+        ingest_extracted_facts_to_db(connection,document,facts)
+    connection.close()
+    print("✅ Success!! Precomputed Document level facts stored in SQLite")
+    return None
