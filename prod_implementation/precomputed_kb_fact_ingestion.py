@@ -174,7 +174,7 @@ def register_document_to_db(connection, document):
     )
     return source
 
-def ingest_extracted_facts_to_db(connection, document_id, document, facts):
+def ingest_extracted_facts_to_db(connection, document_id, facts):
     for fact in facts:
         connection.execute(
                     """
@@ -204,6 +204,10 @@ def ingest_extracted_facts_to_db(connection, document_id, document, facts):
     return None
 
 def precomputed_fact_store_creation_via_llm():
+    parent_non_vector_db_path.parent.mkdir(
+        parents=True,
+        exist_ok=True
+    )
     connection = sqlite3.connect(parent_non_vector_db_name)
     create_fact_store(connection)
     for counter, document in enumerate(knowledge_base, start=1):
@@ -211,7 +215,102 @@ def precomputed_fact_store_creation_via_llm():
         print(f"{progress:.2f} --> Extracting document facts for {document.metadata["source"]}")
         document_id = register_document_to_db(connection,document)
         facts = extract_document_facts( document)
-        ingest_extracted_facts_to_db(connection,document_id,document,facts)
+        ingest_extracted_facts_to_db(connection,document_id,facts)
+    connection.close()
+    print("✅ Success!! Precomputed Document level facts stored in SQLite")
+    return None
+
+def precomputed_fact_store_creation_via_flatfiles():
+    assets_dir = BASE_DIR / "assets"
+    document_registry_flatfile = assets_dir / "document_registry.jsonl"
+    document_facts_flatfile = assets_dir / "document_facts.jsonl"
+    
+    registry_records = []
+    with open(document_registry_flatfile, "r", encoding="utf-8") as file:
+        for line_number, line in enumerate(file, start=1):
+            record = json.loads(line)
+            registry_records.append(record)
+
+    fact_records = []
+    with open(document_facts_flatfile, "r", encoding="utf-8") as file:
+        for line_number, line in enumerate(file, start=1):
+            record = json.loads(line)
+            fact_records.append(record)
+    
+    parent_non_vector_db_path.parent.mkdir(
+        parents=True,
+        exist_ok=True
+    )
+
+    connection = sqlite3.connect(parent_non_vector_db_path)
+    connection.execute("PRAGMA foreign_keys = ON")
+
+    create_fact_store(connection)
+
+        # # ---------------------------------------------------
+        # # Step 6: Replace existing data with flat-file data
+        # # ---------------------------------------------------
+        # # Delete facts first because they reference the registry.
+        # connection.execute("DELETE FROM document_facts")
+        # connection.execute("DELETE FROM document_registry")
+
+        # # ---------------------------------------------------
+        # # Step 7: Insert registry records
+        # # ---------------------------------------------------
+    connection.executemany(
+        """
+        INSERT INTO document_registry (
+            document_id,
+            source,
+            file_name,
+            source_type
+        )
+        VALUES (?, ?, ?, ?)
+        """,
+        [
+            (
+                record["document_id"],
+                record["source"],
+                record["file_name"],
+                record["source_type"]
+            )
+            for record in registry_records
+        ]
+    )
+
+    connection.executemany(
+        """
+        INSERT INTO document_facts (
+            document_id,
+            subject,
+            predicate,
+            object_value,
+            object_type,
+            qualifiers,
+            evidence,
+            confidence
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        [
+            (
+                record["document_id"],
+                record["subject"],
+                record["predicate"],
+                record["object_value"],
+                record.get("object_type"),
+                json.dumps(record.get("qualifiers", {})),
+                record["evidence"],
+                record.get("confidence")
+            )
+            for record in fact_records
+        ]
+    )
+
+        # ---------------------------------------------------
+        # Step 9: Commit everything
+        # ---------------------------------------------------
+    connection.commit()
     connection.close()
     print("✅ Success!! Precomputed Document level facts stored in SQLite")
     return None
