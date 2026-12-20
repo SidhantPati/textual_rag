@@ -137,20 +137,20 @@ def parent_child_retriever(user_prompt: str, child_k: int, parent_k: int):
     """
     # semantic search
     retrieved_child_chunks = child_vector_store.similarity_search(query=user_prompt,k=child_k)
-    print(f"\n---------------- Retrieved SEMENATIC chunks ----------------\n{retrieved_child_chunks}")
+    # print(f"\n---------------- Retrieved SEMENATIC chunks ----------------\n{retrieved_child_chunks}")
     # BM25 search
     bm25_results = bm25_index_retrieval(user_prompt=user_prompt,k=child_k)
-    print(f"\n---------------- Retrieved BM25 chunks ----------------\n{bm25_results}")
+    # print(f"\n---------------- Retrieved BM25 chunks ----------------\n{bm25_results}")
     # RRF implementation
     fused_child_results = reciprocal_rank_fusion(retrieved_child_chunks, bm25_results, rrf_k = 60, top_n=30)
-    print(f"\n---------------- Retrieved RRF chunks ----------------\n{fused_child_results}")
+    # print(f"\n---------------- Retrieved RRF chunks ----------------\n{fused_child_results}")
 
     # Re-ranks child chunks
     reranked_child_results = re_rank_chunks(
         user_prompt = user_prompt,
         fused_child_results = fused_child_results
     )
-    print(f"\n---------------- Retrieved RE-RANKED chunks ----------------\n{reranked_child_results}")
+    # print(f"\n---------------- Retrieved RE-RANKED chunks ----------------\n{reranked_child_results}")
     
     # Extract unique parent IDs while preserving rank
     parent_ids = []
@@ -177,7 +177,7 @@ def parent_child_retriever(user_prompt: str, child_k: int, parent_k: int):
 
         if len(parent_records) == parent_k:
             break
-    print(f"\n---------------- Retrieved PARENT chunks ----------------\n{parent_records}")
+    # print(f"\n---------------- Retrieved PARENT chunks ----------------\n{parent_records}")
     return parent_records
 
-parent_child_retriever("When did James Wilson join Insurellm?",child_k=30,parent_k=8)
+# parent_child_retriever("When did Alex Chen join Insurellm??",child_k=30,parent_k=8)
