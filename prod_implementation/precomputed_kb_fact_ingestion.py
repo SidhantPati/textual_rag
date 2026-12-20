@@ -147,8 +147,34 @@ def extract_document_facts(document):
 
     return response.facts
 
-def ingest_extracted_facts_to_db(connection, document, facts):
-    document_id = document["source"]
+def register_document_to_db(connection, document):
+    source = str(Path(document.metadata["source"]).resolve())
+    file_name = Path(source).stem
+    source_type = Path(source).parent.name
+
+    connection.execute(
+        """
+        INSERT INTO document_registry (
+            document_id,
+            source,
+            file_name,
+            source_type
+        )
+        VALUES (?, ?, ?, ?)
+        ON CONFLICT(source) DO UPDATE SET
+            file_name = excluded.file_name,
+            source_type = excluded.source_type
+        """,
+        (
+            source,
+            source,
+            file_name,
+            source_type
+        )
+    )
+    return source
+
+def ingest_extracted_facts_to_db(connection, document_id, document, facts):
     for fact in facts:
         connection.execute(
                     """
@@ -175,14 +201,17 @@ def ingest_extracted_facts_to_db(connection, document, facts):
                         None
                     )
         )
-def precomputed_fact_store_creation():
+    return None
+
+def precomputed_fact_store_creation_via_llm():
     connection = sqlite3.connect(parent_non_vector_db_name)
     create_fact_store(connection)
     for counter, document in enumerate(knowledge_base, start=1):
         progress = 100*counter/len(knowledge_base)
         print(f"{progress:.2f} --> Extracting document facts for {document.metadata["source"]}")
-        facts = extract_document_facts(document)
-        ingest_extracted_facts_to_db(connection,document,facts)
+        document_id = register_document_to_db(connection,document)
+        facts = extract_document_facts( document)
+        ingest_extracted_facts_to_db(connection,document_id,document,facts)
     connection.close()
     print("✅ Success!! Precomputed Document level facts stored in SQLite")
     return None
