@@ -1,3 +1,5 @@
+from sqlalchemy.orm import Mapped
+from tomlkit import string
 import json
 import re
 import sqlite3
@@ -12,6 +14,7 @@ from dotenv import load_dotenv
 # ===========================================================================
 # Configuration
 # ===========================================================================
+MAP_BATCH_SIZE = 10
 BASE_DIR = Path(__file__).resolve().parent.parent
 parent_non_vector_db_path = BASE_DIR / "databases" / "PROD_parent_records.sqlite3"
 gemini_model_name = "gemini-3.5-flash-lite"
@@ -22,8 +25,12 @@ llm = ChatGoogleGenerativeAI(model=gemini_model_name)
 # ===========================================================================
 # LLM Output Scehma
 # ===========================================================================
+class MapppedFact(BaseModel):
+    source: string = Field(description="source filename from which the fact was extracted")
+    fact: string = Field(description="Extract facts from the document")
+
 class DirectoryFacts(BaseModel):
-    facts: list[str] = Field(description="Extract facts from the document")
+    facts: list[MapppedFact] = Field(description="Facts extracted from the supplied documents")
 
 fact_extractor_llm = llm.with_structured_output(DirectoryFacts)
 
@@ -84,43 +91,65 @@ def retrieve_all_parent_chunks(source_type: str):
     
     return documents
 
-# MAP: Extract facts from each document
-def map_facts_from_documents(prompt:str, document: dict):
+# MAP: Extract facts from multiple documents in a single LLM invocation.
+def map_facts_from_doc_batches(prompt: str, document_batch: list[dict]):
     system_prompt = """
     You are an information extraction engine.
 
-    Extract ONLY facts from the supplied document that help
+    You will receive multiple source documents.
+
+    Extract ONLY facts from these documents that help
     answer the user's question.
 
     Rules:
     1. Do not invent facts.
     2. Preserve names, product names, prices and relationships.
-    3. Return an empty facts list if the document is irrelevant.
+    3. Return an empty facts list if no relevant facts exist.
     4. Keep each extracted fact concise and specific.
+    5. Every extracted fact MUST contain its correct source_id.
+    6. Never attribute a fact to a different document.
+    7. Extract facts independently from each document.
     """
+
+    doc_context = []
+    for index, doc in enumerate(document_batch):
+        doc_context.append(
+            f"""
+            SOURCE: 
+            {doc["file_name"]}
+
+            CONTENT:
+            {doc["content"]}
+            """
+        )
+    
     human_prompt = f"""
-    User question:
+    USER PROMPT:
     {prompt}
 
-    Source document:
-    {document["file_name"]}
+    Extract relevant facts from the following documents.
 
-    Document content:
-    {document["content"]}
+    DOCUMENT CONTEXT:
+    {chr(10).join(doc_context)}
+
+    Return the source for every extracted fact.
     """
-    message = [
-        SystemMessage(content = system_prompt),
-        HumanMessage(content = human_prompt)
-    ]
-    response = fact_extractor_llm.invoke(message)
 
+    message = [
+        SystemMessage(content=system_prompt),
+        HumanMessage(content=human_prompt)
+    ]
+
+    response = fact_extractor_llm.invoke(message)
+    
     return [
         {
-            "source":document["file_name"],
-            "fact": fact
+            "source":item.source,
+            "fact": item.fact
         }
-        for fact in response.facts
+        for item in response.facts
     ]
+
 
 def normalize_fact(text: str):
     text = text.lower().strip()
@@ -203,9 +232,14 @@ def reduce_aggregate_facts_from_documents(prompt: str, facts: list):
 def holistic_directory_wide_answer(user_prompt: str, source_type: str):
     documents = retrieve_all_parent_chunks(source_type)
     extracted_facts = []
-    for index, document in enumerate(documents, start=1):
-        fact = map_facts_from_documents(user_prompt, document) # returns list of fact dicts
-        extracted_facts.extend(fact) # flat dicts are added
+    # MAP: Process documents in batches of size of MAP_BATCH_SIZE to optimize latency & LLM cost
+    for index in range(0, len(documents), MAP_BATCH_SIZE):
+        document_batch = documents[index:index+MAP_BATCH_SIZE]
+        facts_from_batch = map_facts_from_doc_batches(user_prompt, document_batch)
+        extracted_facts.extend(facts_from_batch) # returns flattend list of fact dicts
+    # for index, document in enumerate(documents, start=1):
+    #     fact = map_facts_from_documents(user_prompt, document)
+    #     extracted_facts.extend(fact) # flat dicts are added
     deduplicated_facts = deduplicate_extracted_facts(extracted_facts)
     aggregated_facts = reduce_aggregate_facts_from_documents(user_prompt, deduplicated_facts)
     return aggregated_facts
