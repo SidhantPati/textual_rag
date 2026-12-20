@@ -1,3 +1,5 @@
+from langchain_core.documents import Document
+from python_multipart.multipart import NULL
 import math
 
 # from langchain.messages import SystemMessage, HumanMessage
@@ -5,6 +7,7 @@ import math
 from pydantic import BaseModel, Field
 from prod_implementation.answer_generation import parent_child_retriever
 from prod_implementation.multi_hop_retrieval import multi_hop_retriever
+from prod_implementation.holistic_table_based_retrieval import lexical_fact_store_retriever
 # from answer_generation import retrieved_context_from_vector_db,llm_response, system_prompt
 from evaluation.test1_obj import load_test_objects
 
@@ -58,14 +61,7 @@ def calculate_ndcg(keyword, retrieved_docs, k):
 
     return dcg / idcg if idcg > 0 else 0.0
 
-def evaluate_retrieval(test: BaseModel, k: int = 3):
-    retrieved_docs = []
-    if test.category == "spanning":
-            retrieved_docs = multi_hop_retriever(test.question)
-    else:
-        # Retrieve all langchian docs based on the question
-        retrieved_docs = parent_child_retriever(test.question,child_k=15, parent_k=3)
-    
+def evaluate_retrieval(test: BaseModel, retrieved_docs: list[Document], k: int = 3):    
     # calculate mrr
     mrr_score_list = [calculate_mrr(keyword, retrieved_docs, k) for keyword in test.keywords]
     avg_mrr = sum(mrr_score_list)/len(mrr_score_list) if mrr_score_list else 0.0
@@ -87,17 +83,52 @@ def evaluate_retrieval(test: BaseModel, k: int = 3):
         total_keywords=total_keywords,
         keyword_coverage=keyword_coverage,
     )
+
+# Calculates keyword coverage across ALL retrieved facts for holisti category questions
+def evaluate_holistic_retrieval(test, retrieved_docs):
+    if not test.keywords:
+        return 0.0
+
+    retrieved_text = " ".join(doc.page_content.lower() for doc in retrieved_docs)
+
+    keywords_found = 0
+
+    for keyword in test.keywords:
+        keyword_lower = keyword.lower().strip()
+        if keyword_lower in retrieved_text:
+            keywords_found += 1
     
+    return RetrieveEval(
+        mrr=NULL,
+        ndcg=NULL,
+        keywords_found=keywords_found,
+        total_keywords=len(test.keywords),
+        keyword_coverage=100*(keywords_found / len(test.keywords)),
+    )
+
 def evaluate_all_retrieval(k):
     test_objects = load_test_objects()
     total_tests = len(test_objects)
     all_results = []
     for index, test in enumerate(test_objects):
-        result = evaluate_retrieval(test, k)
-        all_results.append(result)
-        progress = (index+1)/total_tests
-        print(f"🔁Progress: {progress*100:.2f}% ---> mrr: {result.mrr:.4f} | ndcg: {result.ndcg:.4f} | keyword_coverage: {result.keyword_coverage:.2f} | Q: {test.question}")
-        # yield test, result, progress
+        if test.category == "holistic":
+            retrieved_docs = lexical_fact_store_retriever(test.question)
+            result = evaluate_holistic_retrieval(test, retrieved_docs)
+            all_results.append(result)
+            progress = (index+1)/total_tests
+            print(f"🔁Progress: {progress*100:.2f}% ---> mrr: {result.mrr:.4f} | ndcg: {result.ndcg:.4f} | keyword_coverage: {result.keyword_coverage:.2f} | Q: {test.question}")
+        elif test.category == "spanning":
+            retrieved_docs = multi_hop_retriever(test.question)
+            result = evaluate_retrieval(test, retrieved_docs, k)
+            all_results.append(result)
+            progress = (index+1)/total_tests
+            print(f"🔁Progress: {progress*100:.2f}% ---> mrr: {result.mrr:.4f} | ndcg: {result.ndcg:.4f} | keyword_coverage: {result.keyword_coverage:.2f} | Q: {test.question}")
+        else:
+            retrieved_docs = parent_child_retriever(test.question,child_k=15, parent_k=3)
+            result = evaluate_retrieval(test, retrieved_docs, k)
+            all_results.append(result)
+            progress = (index+1)/total_tests
+            print(f"🔁Progress: {progress*100:.2f}% ---> mrr: {result.mrr:.4f} | ndcg: {result.ndcg:.4f} | keyword_coverage: {result.keyword_coverage:.2f} | Q: {test.question}")
     
     # Calculate overall metrics across all test questions
     overall_mrr = (
