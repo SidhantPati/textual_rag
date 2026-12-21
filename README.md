@@ -56,9 +56,7 @@ Based on 150 test questions, the base retrieval model registered the following m
 | Retrieval configuration | MRR@3 | NDCG@3 | Keyword Coverage |
 | :--- | :---: | :---: | :---: |
 | Baseline System | 0.8669 | 0.8739 | 91.41% |
-| Hierarchical Chunking | 0.8867 | 0.8917 | 93.19% |
-| Hierarchical Chunking + Hybrid Search | 0.9016 | 0.9056 | 94.76% |
-| Hierarchical Chunking + Hybrid Search + Reranker | 0.9115 | 0.9152 | 94.73% |
+| Production System | 0.9651 | 0.9608 | 96.34% |
 
 ## ✅ Project Structure
 
