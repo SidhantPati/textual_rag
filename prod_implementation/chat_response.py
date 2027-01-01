@@ -44,6 +44,7 @@ class RAGResponse(BaseModel):
     retrieval_metadata: dict = Field(default_factory=dict)
     timings: dict[str, float] = Field(default_factory=dict)
     status: Literal["ok", "abstained", "error"] = "ok"
+    error_message: str | None = None
 
 structired_llm = llm.with_structured_output(RAGGeneration)
 
@@ -87,10 +88,10 @@ generation_llm = payload_prompt | structired_llm
 # ===========================================================================
 def llm_response(user_prompt: str, chat_history: list = []):
     retrieval_strategy = route_query(user_prompt)
-    retrieval_mode=retrieval_strategy["retrieval_mode"]
-    retrieval_mode_confidence = retrieval_strategy["confidence"]
-    retrieval_pipeline_output = dispatch_retrieval(user_prompt,retrieval_mode)
-    retrieved_docs = retrieval_pipeline_output["retrieved_docs"]
+    retrieval_mode=retrieval_strategy.retrieval_mode
+    retrieval_mode_confidence = retrieval_strategy.confidence
+    retrieval_pipeline_output = dispatch_retrieval(user_prompt,retrieval_strategy)
+    retrieved_docs = retrieval_pipeline_output.retrieved_docs
 
     # Build context and source labels
     context_parts = []
