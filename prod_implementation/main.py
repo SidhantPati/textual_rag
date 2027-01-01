@@ -6,6 +6,13 @@ from prod_implementation.chat_response import llm_response
 # Chat Response Handler
 # ============================================================
 def chat(user_prompt: str, history: list | None=None):
+    history = history or []
+
+    if not user_prompt or not user_prompt.strip():
+        return (
+            history, "No question submitted.", "", None, None,
+            [], [], {}, {}
+        )
     rag_response = llm_response(user_prompt=user_prompt,chat_history=[])
     sources_text = "\n\n".join(f"- **{source.label}**: {source.source}" for source in rag_response.sources)
     updated_history = history + [
@@ -49,15 +56,14 @@ with gr.Blocks(title="Insurellm RAG Assistant") as demo:
         """
     )
 
-    # --------------------------------------------------------
-    # Conversational Interface
-    # --------------------------------------------------------
+    # ========================================================
+    # 1. Conversational Interface
+    # ========================================================
 
     gr.Markdown("## 1. Conversational Interface")
 
     chatbot = gr.Chatbot(
         label="RAG Conversation",
-        # type="messages",
         height=450
     )
 
@@ -76,14 +82,9 @@ with gr.Blocks(title="Insurellm RAG Assistant") as demo:
             scale=1
         )
 
-    clear_button = gr.ClearButton(
-        components=[chatbot, user_input],
-        value="Clear Conversation"
-    )
-
-    # --------------------------------------------------------
-    # RAG Observability
-    # --------------------------------------------------------
+    # ========================================================
+    # 2. RAG Observability Dashboard
+    # ========================================================
 
     gr.Markdown("---")
     gr.Markdown("## 2. RAG Observability Dashboard")
@@ -114,9 +115,9 @@ with gr.Blocks(title="Insurellm RAG Assistant") as demo:
             precision=2
         )
 
-    # --------------------------------------------------------
-    # Retrieved Sources
-    # --------------------------------------------------------
+    # ========================================================
+    # 3. Retrieved Sources and Citations
+    # ========================================================
 
     with gr.Accordion(
         "3. Retrieved Sources and Citations",
@@ -125,8 +126,8 @@ with gr.Blocks(title="Insurellm RAG Assistant") as demo:
 
         gr.Markdown(
             """
-            Documents that the generation model identified as
-            supporting its answer.
+            Documents that the generation model identified
+            as supporting its answer.
             """
         )
 
@@ -134,9 +135,9 @@ with gr.Blocks(title="Insurellm RAG Assistant") as demo:
             label="Cited Sources"
         )
 
-    # --------------------------------------------------------
-    # Retrieved Chunks
-    # --------------------------------------------------------
+    # ========================================================
+    # 4. Retrieved Documents / Chunks
+    # ========================================================
 
     with gr.Accordion(
         "4. Retrieved Documents / Chunks",
@@ -154,22 +155,23 @@ with gr.Blocks(title="Insurellm RAG Assistant") as demo:
             label="Retrieved Chunks"
         )
 
-    # --------------------------------------------------------
-    # Retrieval Metadata
-    # --------------------------------------------------------
+    # ========================================================
+    # 5. Retrieval Metadata
+    # ========================================================
 
     with gr.Accordion(
         "5. Retrieval Metadata",
         open=False
     ):
 
-        retrieval_metadata = gr.JSON(
-            label="Dispatcher Metadata"
+        gr.JSON(
+            label="Dispatcher Metadata",
+            elem_id="retrieval_metadata"
         )
 
-    # --------------------------------------------------------
-    # Complete RAGResponse
-    # --------------------------------------------------------
+    # ========================================================
+    # 6. Complete RAGResponse
+    # ========================================================
 
     with gr.Accordion(
         "6. Complete RAGResponse Object",
@@ -187,9 +189,9 @@ with gr.Blocks(title="Insurellm RAG Assistant") as demo:
             label="RAGResponse"
         )
 
-    # --------------------------------------------------------
+    # ========================================================
     # Event Handling
-    # --------------------------------------------------------
+    # ========================================================
 
     output_components = [
         chatbot,
@@ -199,10 +201,22 @@ with gr.Blocks(title="Insurellm RAG Assistant") as demo:
         execution_time,
         retrieved_sources,
         retrieved_chunks,
-        retrieval_metadata,
+        gr.JSON,  # replaced below by retrieval_metadata
         complete_response
     ]
 
+    # Reference the metadata component explicitly
+    retrieval_metadata = demo.blocks[
+        next(
+            key for key, component in demo.blocks.items()
+            if isinstance(component, gr.JSON)
+            and component.elem_id == "retrieval_metadata"
+        )
+    ]
+
+    output_components[7] = retrieval_metadata
+
+    # Send button
     submit_button.click(
         fn=chat,
         inputs=[user_input, chatbot],
@@ -213,6 +227,7 @@ with gr.Blocks(title="Insurellm RAG Assistant") as demo:
         outputs=user_input
     )
 
+    # Enter key submission
     user_input.submit(
         fn=chat,
         inputs=[user_input, chatbot],
@@ -221,6 +236,23 @@ with gr.Blocks(title="Insurellm RAG Assistant") as demo:
         fn=lambda: "",
         inputs=None,
         outputs=user_input
+    )
+
+    # Clear conversation and observability dashboard
+    clear_button = gr.ClearButton(
+        components=[
+            chatbot,
+            user_input,
+            response_status,
+            retrieval_mode,
+            routing_confidence,
+            execution_time,
+            retrieved_sources,
+            retrieved_chunks,
+            retrieval_metadata,
+            complete_response
+        ],
+        value="Clear Conversation"
     )
 
 
