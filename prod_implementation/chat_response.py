@@ -1,7 +1,7 @@
 from dotenv import load_dotenv
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_google_genai import ChatGoogleGenerativeAI
-from prod_implementation.query_router import dispatch_retrieval
+from prod_implementation.query_router import route_query
 from prod_implementation.retrieval_dispatcher import dispatch_retrieval
 from pydantic import BaseModel, Field
 from typing import Literal
@@ -40,6 +40,7 @@ class RAGResponse(BaseModel):
     sources: list[Source] = Field(default_factory=list)
     retrieved_chunks: list[RetrievedChunk] = Field(default_factory=list)
     retrieval_mode: str = ""
+    retrieval_mode_confidence: float = 0.0
     retrieval_metadata: dict = Field(default_factory=dict)
     timings: dict[str, float] = Field(default_factory=dict)
     status: Literal["ok", "abstained", "error"] = "ok"
@@ -85,8 +86,11 @@ generation_llm = payload_prompt | structired_llm
 # Helper Function
 # ===========================================================================
 def llm_response(user_prompt: str, chat_history: list = []):
-    retrieval_strategy = dispatch_retrieval(user_prompt)
-    retrieved_docs = dispatch_retrieval(user_prompt,retrieval_strategy)
+    retrieval_strategy = route_query(user_prompt)
+    retrieval_mode=retrieval_strategy["retrieval_mode"]
+    retrieval_mode_confidence = retrieval_strategy["confidence"]
+    retrieval_pipeline_output = dispatch_retrieval(user_prompt,retrieval_mode)
+    retrieved_docs = retrieval_pipeline_output["retrieved_docs"]
 
     # Build context and source labels
     context_parts = []
@@ -159,10 +163,11 @@ def llm_response(user_prompt: str, chat_history: list = []):
     return RAGResponse(
         answer=response.answer,
         sources=sources,
-        retrieved_chunks=retrieved_chunks,
-        retrieval_mode=retrieval_strategy,
+        retrieval_mode=retrieval_mode,
+        retrieval_mode_confidence=retrieval_mode_confidence,
         retrieval_metadata={
             "documents_retrieved": len(retrieved_docs)
         },
+        retrieved_chunks=retrieved_chunks,
         status=status
     )
