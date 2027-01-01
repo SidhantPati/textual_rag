@@ -5,6 +5,7 @@ from prod_implementation.query_router import route_query
 from prod_implementation.retrieval_dispatcher import dispatch_retrieval
 from pydantic import BaseModel, Field
 from typing import Literal
+import time
 
 # ===========================================================================
 # Configuration
@@ -42,7 +43,7 @@ class RAGResponse(BaseModel):
     retrieval_mode: str = ""
     retrieval_mode_confidence: float = 0.0
     retrieval_metadata: dict = Field(default_factory=dict)
-    timings: dict[str, float] = Field(default_factory=dict)
+    timings: float = 0.0
     status: Literal["ok", "abstained", "error"] = "ok"
     error_message: str | None = None
 
@@ -87,6 +88,7 @@ generation_llm = payload_prompt | structired_llm
 # Helper Function
 # ===========================================================================
 def llm_response(user_prompt: str, chat_history: list = []):
+    start_time = time.perf_counter()
     retrieval_strategy = route_query(user_prompt)
     retrieval_mode=retrieval_strategy.retrieval_mode
     retrieval_mode_confidence = retrieval_strategy.confidence
@@ -161,6 +163,8 @@ def llm_response(user_prompt: str, chat_history: list = []):
         else "ok"
     )
 
+    execution_time = round(time.perf_counter()-start_time,2)
+
     return RAGResponse(
         answer=response.answer,
         sources=sources,
@@ -170,5 +174,6 @@ def llm_response(user_prompt: str, chat_history: list = []):
             "documents_retrieved": len(retrieved_docs)
         },
         retrieved_chunks=retrieved_chunks,
+        timings = execution_time,
         status=status
     )
