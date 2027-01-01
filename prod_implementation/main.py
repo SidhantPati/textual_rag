@@ -1,6 +1,6 @@
 from prod_implementation.chat_response import llm_response
 
-def chat(user_prompt: str, history: list = []):
+def chat(user_prompt: str, history: list):
     rag_response = llm_response(user_prompt=user_prompt,chat_history=[])
 
     sources_text = "\n\n".join(f"- **{source.label}**: {source.source}" for source in rag_response.sources)
