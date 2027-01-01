@@ -12,7 +12,7 @@ import time
 # ===========================================================================
 gemini_model_name = "gemini-3.5-flash-lite"
 load_dotenv()
-llm = ChatGoogleGenerativeAI(model_name = gemini_model_name, temperature=0)
+llm = ChatGoogleGenerativeAI(model = gemini_model_name, temperature=0)
 
 # ===========================================================================
 # LLM Output Scehma

@@ -39,7 +39,7 @@ child_vector_store = Chroma(
     collection_name="child_chunks"
 )
 
-conn = sqlite3.connect(parent_non_vector_db_path)
+conn = sqlite3.connect(parent_non_vector_db_path,check_same_thread=False)
 
 reranker = CrossEncoder(
     model_name=reranker_model_name
