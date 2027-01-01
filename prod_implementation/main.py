@@ -1,16 +1,13 @@
 from prod_implementation.chat_response import llm_response
 
-def chat(user_prompt: str, history: list):
-    # Step 1: Generate structured RAG response
-    rag_response = llm_response(
-        user_prompt=user_prompt,
-        chat_history=history,
-    )
-    return rag_response
+def chat(user_prompt: str, history: list = []):
+    rag_response = llm_response(user_prompt=user_prompt,chat_history=history)
 
-    # updated_history = history + [
-    #     {"role": "user", "content": user_message},
-    #     {"role": "assistant", "content": answer}
-    # ]
+    sources_text = "\n\n".join(f"- **{source.label}**: {source.source}" for source in rag_response.sources)
 
-    # return updated_history, sources_text
+    updated_history = history + [
+        {"role": "user", "content": user_prompt},
+        {"role": "assistant", "content": rag_response.answer}
+    ]
+
+    return updated_history, sources_text
