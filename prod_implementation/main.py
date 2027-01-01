@@ -57,7 +57,7 @@ with gr.Blocks(title="Insurellm RAG Assistant") as demo:
     )
 
     # ========================================================
-    # 1. Conversational Interface
+    # Conversational Interface
     # ========================================================
 
     gr.Markdown("## 1. Conversational Interface")
@@ -83,7 +83,7 @@ with gr.Blocks(title="Insurellm RAG Assistant") as demo:
         )
 
     # ========================================================
-    # 2. RAG Observability Dashboard
+    # RAG Observability Dashboard
     # ========================================================
 
     gr.Markdown("---")
@@ -116,7 +116,7 @@ with gr.Blocks(title="Insurellm RAG Assistant") as demo:
         )
 
     # ========================================================
-    # 3. Retrieved Sources and Citations
+    # Retrieved Sources and Citations
     # ========================================================
 
     with gr.Accordion(
@@ -136,7 +136,7 @@ with gr.Blocks(title="Insurellm RAG Assistant") as demo:
         )
 
     # ========================================================
-    # 4. Retrieved Documents / Chunks
+    # Retrieved Documents / Chunks
     # ========================================================
 
     with gr.Accordion(
@@ -156,7 +156,7 @@ with gr.Blocks(title="Insurellm RAG Assistant") as demo:
         )
 
     # ========================================================
-    # 5. Retrieval Metadata
+    # Retrieval Metadata
     # ========================================================
 
     with gr.Accordion(
@@ -164,13 +164,12 @@ with gr.Blocks(title="Insurellm RAG Assistant") as demo:
         open=False
     ):
 
-        gr.JSON(
-            label="Dispatcher Metadata",
-            elem_id="retrieval_metadata"
+        retrieval_metadata = gr.JSON(
+            label="Dispatcher Metadata"
         )
 
     # ========================================================
-    # 6. Complete RAGResponse
+    # Complete RAGResponse
     # ========================================================
 
     with gr.Accordion(
@@ -201,25 +200,20 @@ with gr.Blocks(title="Insurellm RAG Assistant") as demo:
         execution_time,
         retrieved_sources,
         retrieved_chunks,
-        gr.JSON,  # replaced below by retrieval_metadata
+        retrieval_metadata,
         complete_response
     ]
 
-    # Reference the metadata component explicitly
-    retrieval_metadata = demo.blocks[
-        next(
-            key for key, component in demo.blocks.items()
-            if isinstance(component, gr.JSON)
-            and component.elem_id == "retrieval_metadata"
-        )
-    ]
+    # --------------------------------------------------------
+    # Send button click
+    # --------------------------------------------------------
 
-    output_components[7] = retrieval_metadata
-
-    # Send button
     submit_button.click(
         fn=chat,
-        inputs=[user_input, chatbot],
+        inputs=[
+            user_input,
+            chatbot
+        ],
         outputs=output_components
     ).then(
         fn=lambda: "",
@@ -227,10 +221,16 @@ with gr.Blocks(title="Insurellm RAG Assistant") as demo:
         outputs=user_input
     )
 
+    # --------------------------------------------------------
     # Enter key submission
+    # --------------------------------------------------------
+
     user_input.submit(
         fn=chat,
-        inputs=[user_input, chatbot],
+        inputs=[
+            user_input,
+            chatbot
+        ],
         outputs=output_components
     ).then(
         fn=lambda: "",
@@ -238,7 +238,10 @@ with gr.Blocks(title="Insurellm RAG Assistant") as demo:
         outputs=user_input
     )
 
+    # --------------------------------------------------------
     # Clear conversation and observability dashboard
+    # --------------------------------------------------------
+
     clear_button = gr.ClearButton(
         components=[
             chatbot,
@@ -257,7 +260,7 @@ with gr.Blocks(title="Insurellm RAG Assistant") as demo:
 
 
 # ============================================================
-# Launch Application
+# 3. Launch Application
 # ============================================================
 
 if __name__ == "__main__":
