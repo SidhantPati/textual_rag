@@ -1,4 +1,4 @@
-from prod_implementation import route_query, QueryRoute
+from prod_implementation.query_router import route_query, QueryRoute
 from prod_implementation.answer_generation import parent_child_retriever
 from prod_implementation.multi_hop_retrieval import multi_hop_retriever
 from prod_implementation.holistic_table_based_retrieval import lexical_fact_store_retriever
