@@ -45,9 +45,8 @@ class RAGResponse(BaseModel):
     retrieval_metadata: dict = Field(default_factory=dict)
     timings: float = 0.0
     status: Literal["ok", "abstained", "error"] = "ok"
-    error_message: str | None = None
 
-structired_llm = llm.with_structured_output(RAGGeneration)
+structured_llm = llm.with_structured_output(RAGGeneration)
 
 # ===========================================================================
 # Prompt Engineering
@@ -82,18 +81,18 @@ payload_prompt = ChatPromptTemplate.from_messages([
     ("human","{user_prompt}")
 ])
 
-generation_llm = payload_prompt | structired_llm
+generation_llm = payload_prompt | structured_llm
 
 # ===========================================================================
 # Helper Function
 # ===========================================================================
-def llm_response(user_prompt: str, chat_history: list = []):
+def llm_response(user_prompt: str, chat_history: list | None = None):
     start_time = time.perf_counter()
     retrieval_strategy = route_query(user_prompt)
     retrieval_mode=retrieval_strategy.retrieval_mode
     retrieval_mode_confidence = retrieval_strategy.confidence
     retrieval_pipeline_output = dispatch_retrieval(user_prompt,retrieval_strategy)
-    retrieved_docs = retrieval_pipeline_output.retrieved_docs
+    retrieved_docs = retrieval_pipeline_output["retrieved_docs"]
 
     # Build context and source labels
     context_parts = []
