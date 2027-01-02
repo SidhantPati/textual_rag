@@ -18,21 +18,21 @@ All three strategies feed into a shared answer-generation pipeline, where the LL
 
 ## ✅ Key Features
 
-- **Query-Aware Retrieval Routing** — Classifies queries and selects the most suitable retrieval strategy using an LLM (`query_router.py`).
-- **Advanced RAG Strategies** — Supports hierarchical hybrid, multi-hop, and directory-wide fact aggregation retrieval (`retrieval_dispatcher.py`).
-- **Hierarchical Retrieval** — Improves retrieval precision while preserving broader document context (`vector_ingestion.py`, `answer_generation.py`).
-- **Hybrid Retrieval** — Combines dense semantic search with sparse BM25 lexical search (`answer_generation.py`, `lexical_index_ingestion.py`).
-- **Reciprocal Rank Fusion (RRF)** — Combines semantic and lexical rankings into a unified candidate list (`answer_generation.py`).
-- **Cross-Encoder Reranking** — Refines retrieved candidates using query-document relevance scoring (`answer_generation.py`).
-- **Multi-Hop Query Decomposition** — Breaks complex questions into sequential, retrieval-focused subqueries (`multi_hop_retrieval.py`).
-- **Contextual Query Rewriting** — Uses previously retrieved evidence to refine subsequent retrieval queries (`multi_hop_retrieval.py`).
-- **Directory-Wide Fact Aggregation** — Consolidates facts across documents to answer holistic and analytical questions (`holistic_table_based_retrieval.py`).
-- **Precomputed Knowledge Fact Store** — Extracts and stores structured document facts in SQLite for efficient retrieval (`precomputed_kb_fact_ingestion.py`).
-- **Grounded Answer Generation** — Generates answers strictly from retrieved evidence (`chat_response.py`).
-- **Citation Validation** — Validates source references against retrieved documents before presenting citations (`chat_response.py`).
-- **Evidence-Based Abstention** — Abstains when retrieved evidence is insufficient to answer reliably (`chat_response.py`).
-- **Structured RAG Responses** — Returns standardized answers, citations, retrieval metadata, and execution details (`chat_response.py`).
-- **RAG Observability Dashboard** — Visualizes retrieval strategies, confidence, latency, sources, and response metadata (`main.py`).
+- **Query-Aware Retrieval Routing** — Classifies queries and selects the most suitable retrieval strategy using an LLM.
+- **Advanced RAG Strategies** — Supports hierarchical hybrid, multi-hop, and directory-wide fact aggregation retrieval.
+- **Hierarchical Retrieval** — Improves retrieval precision while preserving broader document context.
+- **Hybrid Retrieval** — Combines dense semantic search with sparse BM25 lexical search.
+- **Reciprocal Rank Fusion (RRF)** — Combines semantic and lexical rankings into a unified candidate list.
+- **Cross-Encoder Reranking** — Refines retrieved candidates using query-document relevance scoring.
+- **Multi-Hop Query Decomposition** — Breaks complex questions into sequential, retrieval-focused subqueries.
+- **Contextual Query Rewriting** — Uses previously retrieved evidence to refine subsequent retrieval queries.
+- **Directory-Wide Fact Aggregation** — Consolidates facts across documents to answer holistic and analytical questions.
+- **Precomputed Knowledge Fact Store** — Extracts and stores structured document facts in SQLite for efficient retrieval.
+- **Grounded Answer Generation** — Generates answers strictly from retrieved evidence.
+- **Citation Validation** — Validates source references against retrieved documents before presenting citations.
+- **Evidence-Based Abstention** — Abstains when retrieved evidence is insufficient to answer reliably.
+- **Structured RAG Responses** — Returns standardized answers, citations, retrieval metadata, and execution details.
+- **RAG Observability Dashboard** — Visualizes retrieval strategies, confidence, latency, sources, and response metadata.
 
 ## ✅ Usage
 
