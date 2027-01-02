@@ -18,21 +18,20 @@ All three strategies feed into a shared answer-generation pipeline, where the LL
 
 ## ✅ Key Features
 
-- **Query-Aware Retrieval Routing** — Classifies queries and selects the most suitable retrieval strategy using an LLM.
-- **Advanced RAG Strategies** — Supports hierarchical hybrid, multi-hop, and directory-wide fact aggregation retrieval.
+- **Query-Aware Retrieval Routing** — Classifies queries and selects suitable retrieval strategy using an LLM.
+- **Advanced RAG Strategies** — Supports hierarchical hybrid, multi-hop, and directory-wide fact retrieval.
 - **Hierarchical Retrieval** — Improves retrieval precision while preserving broader document context.
 - **Hybrid Retrieval** — Combines dense semantic search with sparse BM25 lexical search.
 - **Reciprocal Rank Fusion (RRF)** — Combines semantic and lexical rankings into a unified candidate list.
 - **Cross-Encoder Reranking** — Refines retrieved candidates using query-document relevance scoring.
 - **Multi-Hop Query Decomposition** — Breaks complex questions into sequential, retrieval-focused subqueries.
 - **Contextual Query Rewriting** — Uses previously retrieved evidence to refine subsequent retrieval queries.
-- **Directory-Wide Fact Aggregation** — Consolidates facts across documents to answer holistic and analytical questions.
-- **Precomputed Knowledge Fact Store** — Extracts and stores structured document facts in SQLite for efficient retrieval.
+- **Directory-Wide Fact Aggregation** — Consolidates facts across documents to answer holistic analytical questions.
+- **Precomputed Knowledge Fact Store** — Ingests structured document facts in SQLite for efficient retrieval.
 - **Grounded Answer Generation** — Generates answers strictly from retrieved evidence.
 - **Citation Validation** — Validates source references against retrieved documents before presenting citations.
 - **Evidence-Based Abstention** — Abstains when retrieved evidence is insufficient to answer reliably.
-- **Structured RAG Responses** — Returns standardized answers, citations, retrieval metadata, and execution details.
-- **RAG Observability Dashboard** — Visualizes retrieval strategies, confidence, latency, sources, and response metadata.
+- **Structured RAG Response** — Returns structured answers, citations, retrieval metadata, and execution details.
 
 ## ✅ Usage
 
