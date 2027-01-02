@@ -6,6 +6,16 @@ This project implements a Retrieval-Augmented Generation (RAG) system for a fict
 
 <img src="assets/advanced_rag_architecture_compressed.jpg">
 
+The production RAG implementation uses a query-aware, multi-strategy retrieval architecture. An LLM-based query router classifies incoming questions and dispatches them to one of three retrieval strategies.
+
+1. **Hierarchical Hybrid Retrieval:** Combines semantic search and BM25 lexical search, applies Reciprocal Rank Fusion (RRF) and cross-encoder reranking, then retrieves relevant parent-document context.
+
+2. **Multi-Hop Retrieval:** Decomposes complex questions into subqueries, performs contextual query rewriting, and sequentially retrieves evidence to answer questions requiring multiple facts or documents.
+
+3. **Directory-Wide Fact Aggregation:** Uses a precomputed SQLite fact store and registry to retrieve and aggregate structured facts across the knowledge base, supporting holistic questions and large-scale information aggregation.
+
+All three strategies feed into a shared answer-generation pipeline, where the LLM synthesizes retrieved evidence, validates citations, and applies grounding and abstention checks before returning the final response.
+
 ## ✅ Features
 
 - **RAG Pipeline**: Retrieves relevant document chunks to augment LLM responses
