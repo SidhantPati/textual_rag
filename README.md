@@ -26,7 +26,7 @@ All three strategies feed into a shared answer-generation pipeline, where the LL
 - **Cross-Encoder Reranking** — Refines retrieved candidates using query-document relevance scoring.
 - **Multi-Hop Query Decomposition** — Breaks complex questions into sequential, retrieval-focused subqueries.
 - **Contextual Query Rewriting** — Uses previously retrieved evidence to refine subsequent retrieval queries.
-- **Directory-Wide Fact Aggregation** — Consolidates facts across documents to answer holistic analytical questions.
+- **Directory-Wide Fact Aggregation** — Consolidates facts across documents to answer holistic questions.
 - **Precomputed Knowledge Fact Store** — Ingests structured document facts in SQLite for efficient retrieval.
 - **Grounded Answer Generation** — Generates answers strictly from retrieved evidence.
 - **Citation Validation** — Validates source references against retrieved documents before presenting citations.
