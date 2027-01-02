@@ -2,6 +2,10 @@
 
 This project implements a Retrieval-Augmented Generation (RAG) system for a fictional insurance company, InsureLLM (inspired from Ed Donner's "AI Engineer Core Track: LLM Engineering, RAG, QLoRA, Agents" course on Udemy). The system uses following tech stack (LangChain, ChromaDB, and Google Gemini API) to drive end-to-end RAG implementation.
 
+## ✅ Architecture
+
+<img src="assets/advanced_rag_architecture_compressed.jpg">
+
 ## ✅ Features
 
 - **RAG Pipeline**: Retrieves relevant document chunks to augment LLM responses
