@@ -3,7 +3,7 @@ import math
 from langchain.messages import SystemMessage, HumanMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
 from pydantic import BaseModel, Field
-from answer_generation import retrieved_context_from_vector_db,llm_response, system_prompt
+from baseline_implementation.answer_generation import retrieved_context_from_vector_db,llm_response, system_prompt
 from evaluation.test1_obj import load_test_objects
 
 gemini_model = "gemini-3.5-flash-lite"

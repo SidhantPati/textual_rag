@@ -1,5 +1,5 @@
 import gradio as gr
-from answer_generation import llm_response
+from baseline_implementation.answer_generation import llm_response
 
 # ---------------------------------------------------------------------------
 # Chat handler — bridges Gradio's history format to answer_generation.py
