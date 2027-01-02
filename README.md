@@ -68,18 +68,28 @@ Based on 150 test questions, the base retrieval model registered the following m
 textual_rag/
 ├── .env                    # Environment variables (not in git)
 ├── .venv/                  # Python virtual environment
-├── main.py                 # Main RAG application (Chat UI)
-├── answer_generation.py    # RAG Response Generation Module
-├── vector_ingestion.py     # Document Ingestion into ChromaDB Vector db
+├── baseline_implementation/
+│   ├── answer_generation.py
+│   ├── main.py
+│   └── vector_ingestion.py
+├── prod_implementation/
+│   ├── main.py
+│   ├── chat_response.py
+│   ├── query_router.py
+│   ├── retrieval_dispatcher.py
+│   ├── answer_generation.py
+│   ├── multi_hop_retrieval.py
+│   ├── holistic_table_based_retrieval.py
+│   ├── holistic_file_based_retrieval.py
+│   ├── vector_ingestion.py
+│   ├── lexical_index_ingestion.py
+│   └── precomputed_kb_fact_ingestion.py
 ├── evaluation/             # Conduct evaluation
 │   ├── test1.jsonl
 │   ├── test1_obj.py
 │   └── test1_eval.py
 ├── knowledge-base/         # Document source files
 │   ├── company
-│       ├── about.md
-│       ├── careers.md
-│       ...
 │   ├── contracts
 │   ├── employees
 │   └── products
