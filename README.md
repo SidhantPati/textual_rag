@@ -33,6 +33,19 @@ All three strategies feed into a shared answer-generation pipeline, where the LL
 - **Evidence-Based Abstention** — Abstains when retrieved evidence is insufficient to answer reliably.
 - **Structured RAG Response** — Returns structured answers, citations, retrieval metadata, and execution details.
 
+## ✅ Key Techniques
+
+| Skill Area | Techniques & Concepts |
+| :--- | :--- |
+| **AI/ML Engineering** | Advanced RAG Architecture, Semantic Search, Hybrid Retrieval, BM25, Parent–Child Retrieval, Reciprocal Rank Fusion (RRF), Cross-Encoder Reranking, Multi-Hop Retrieval, Fact Aggregation |
+| **Information Retrieval** | Dense Vector Search, Sparse Lexical Search, Query Decomposition, Contextual Query Rewriting, Candidate Ranking, Document-Level Fact Retrieval |
+| **LLM / Generative AI** | Google Gemini API Integration, Structured LLM Output, Prompt Engineering, Query Classification, Grounded Generation, Citation Validation, Evidence-Based Abstention |
+| **Knowledge Engineering** | Document Processing, Semantic Chunking, Metadata Management, Precomputed Fact Extraction, SQLite Fact Storage, Knowledge Base Indexing |
+| **Python Development** | Python, LangChain, Pydantic, ChromaDB, SQLite, BM25Okapi, Modular Pipeline Design, Environment Configuration |
+| **Evaluation & Observability** | Retrieval Evaluation, MRR@K, NDCG@K, Keyword Coverage, LLM-as-a-Judge, Retrieval Diagnostics, Execution-Time Tracking |
+| **Full-Stack Development** | Gradio UI Development, Interactive RAG Application, Retrieved-Context Visualization, Source Attribution, Response Metadata Display |
+| **Software Engineering** | Modular Architecture, Separation of Concerns, Structured Response Schemas, Citation Verification, Error Handling, Reproducible Evaluation |
+
 ## ✅ Usage
 
 The main entry point is `main.py`, which includes gradio based UI which helps to drive conversationa and also check the retrieved_context docs for reference. You can run it directly:
